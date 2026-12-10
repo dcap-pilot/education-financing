@@ -91,6 +91,7 @@
         font-family: 'DM Sans', sans-serif;
     }
 </style>
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
 </head>
 <body class="bg-background text-on-background font-body">
 
@@ -574,6 +575,10 @@ Download Subsidy Assessment Form
 I consent to DCAP collecting and processing my personal data for the purpose of this application. I declare that all information provided is true and accurate to the best of my knowledge. I understand that any inaccurate or misleading information may result in the rejection of my application. I consent to DCAP collecting, using, and disclosing my personal data to its partners and affiliates for program-related purposes, and to contact me regarding related updates and marketing communications. <span class="text-error">*</span>
 </label>
 </div>
+<!-- Google reCAPTCHA v2 checkbox (site key for edufinancing.dcap.my + localhost) -->
+<div class="flex justify-center mt-6">
+<div class="g-recaptcha" data-sitekey="6Lfd-UMuAAAAAM_KFI1UTfQ46N9bjOdkCcvc-x_5"></div>
+</div>
 <p id="submitError" class="text-center text-error text-sm mt-4 hidden">Something went wrong. Please try again.</p>
 <p id="submitProgress" class="text-center text-secondary text-sm mt-4 hidden">Uploading documents, please wait...</p>
 <p class="text-center text-on-surface-variant text-xs mt-4">By submitting, you agree to our terms and conditions.</p>
@@ -925,6 +930,15 @@ document.getElementById('registrationForm').addEventListener('submit', function(
     var progress = document.getElementById('submitProgress');
     var overlay = document.getElementById('loadingOverlay');
     var loadingExtra = document.getElementById('loadingExtra');
+
+    // reCAPTCHA must be ticked before we submit
+    var captchaToken = (window.grecaptcha && grecaptcha.getResponse()) || '';
+    if (!captchaToken) {
+        errMsg.textContent = 'Please tick "I\'m not a robot" before submitting.';
+        errMsg.classList.remove('hidden');
+        return;
+    }
+
     errMsg.classList.add('hidden');
     progress.classList.add('hidden');
     overlay.classList.remove('hidden');
@@ -944,6 +958,8 @@ document.getElementById('registrationForm').addEventListener('submit', function(
         errMsg.classList.remove('hidden');
         btn.disabled = false;
         btn.textContent = 'Submit Application';
+        // tokens are single-use, so make the user tick it again
+        if (window.grecaptcha) grecaptcha.reset();
     }
 
     collectFiles().then(function(files) {
@@ -988,7 +1004,8 @@ document.getElementById('registrationForm').addEventListener('submit', function(
             refContact: phone60('refContact'),
             refRelationship: sel('refRelationship'),
             incomeProof: radio('incomeProof'),
-            files: files
+            files: files,
+            recaptchaToken: captchaToken
         };
 
         return fetch(SCRIPT_URL, {
